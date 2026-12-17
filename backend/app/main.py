@@ -498,6 +498,7 @@ async def generate_strategy_insight(
     stable_metrics = {
         k: v for k, v in payload.metrics.items() if k != "runtime_ms"
     }
+    stable_metrics["analysis_v"] = 2
     cached = get_cached_strategy_insight_db(
         scenario_id=scenario_id,
         algorithm=payload.algorithm,
@@ -547,10 +548,23 @@ async def generate_strategy_insight(
         for t in scenario.technicians
     ]
 
+    profit_diff = round(
+        this_res.metrics.net_profit_inr - rec_res.metrics.net_profit_inr, 2
+    )
+    cost_diff = round(
+        this_res.metrics.total_operating_cost_inr
+        - rec_res.metrics.total_operating_cost_inr,
+        2,
+    )
+    km_diff = round(
+        this_res.metrics.total_travel_km - rec_res.metrics.total_travel_km, 2
+    )
+    cov_diff = this_res.metrics.assigned_count - rec_res.metrics.assigned_count
+
     rec_instruction = (
-        "This plan IS RECOMMENDED. Explain in simple, clear supervisor language WHY it beat the other plans using the exact orders, partner skills/limits, dispatch rules, and ₹ numbers below."
+        f"This plan IS RECOMMENDED over the other strategies. Write a prospective, analytical pre-dispatch evaluation explaining WHY {strategy_names.get(payload.algorithm, payload.algorithm)} is projected to outperform the alternatives using the exact orders, partner skills/limits, dispatch rules, and ₹ numbers below."
         if payload.is_recommended
-        else f"This plan was NOT chosen because {strategy_names[rec_res.algorithm]} performed better. Explain in simple, clear supervisor language WHY this plan fell short (naming any missed orders, partner constraints, SLA penalties ₹, or lower net profit ₹) and why {strategy_names[rec_res.algorithm]} is recommended instead."
+        else f"This plan was NOT RECOMMENDED because {strategy_names[rec_res.algorithm]} is projected to perform better. Write a prospective, analytical comparison explaining specifically WHY {strategy_names.get(payload.algorithm, payload.algorithm)} is not better than {strategy_names[rec_res.algorithm]} (citing the exact differences in net profit ₹, operating cost ₹, driving km, missed orders, or SLA penalties ₹)."
     )
 
     total_travel_mins = sum(a.travel_time_mins for a in this_res.assignments)
@@ -621,6 +635,12 @@ async def generate_strategy_insight(
             "sla_penalty_inr": rec_res.metrics.sla_penalty_inr,
             "net_profit_inr": rec_res.metrics.net_profit_inr,
         },
+        "Delta vs Recommended Plan": {
+            "coverage_diff_jobs": cov_diff,
+            "drive_km_diff": km_diff,
+            "operating_cost_diff_inr": cost_diff,
+            "net_profit_diff_inr": profit_diff,
+        },
         "Active Dispatch Rules": {
             "travel_weight": cfg["travel_weight"],
             "priority_weight": cfg["priority_weight"],
@@ -634,15 +654,26 @@ async def generate_strategy_insight(
         "Partners": partners_summary,
     }
 
+    bullet_guidance = (
+        "- Sentence(s) stating why this plan is recommended over the alternatives (projected coverage, emergencies, and net profit advantage in ₹).\n"
+        "- Sentence(s) analyzing projected order and emergency coverage, and noting that zero critical orders would be missed (or naming any unassigned ones).\n"
+        "- Sentence(s) analyzing projected driving distance (km), average km per job, estimated road travel minutes, service hours, and shift span.\n"
+        "- Sentence(s) analyzing projected revenue in ₹, fuel cost in ₹, labor cost in ₹, SLA penalty in ₹, and net profit in ₹ and %.\n"
+        "- Sentence(s) analyzing how workload would be balanced across the named partners under the current dispatch rules."
+        if payload.is_recommended
+        else f"- Sentence(s) stating directly why this plan is NOT recommended compared to {strategy_names[rec_res.algorithm]} (citing the exact net profit ₹, operating cost ₹, km, or coverage gap).\n"
+        f"- Sentence(s) comparing projected coverage and emergencies against {strategy_names[rec_res.algorithm]}, and naming any orders this plan would miss and why.\n"
+        f"- Sentence(s) analyzing projected driving distance (km), road travel minutes, and shift span compared to {strategy_names[rec_res.algorithm]}.\n"
+        f"- Sentence(s) analyzing projected revenue in ₹, fuel cost in ₹, labor cost in ₹, SLA penalty in ₹, and why net profit in ₹ is lower or cost is higher than {strategy_names[rec_res.algorithm]}.\n"
+        f"- Sentence(s) analyzing how partner assignments under this plan would differ from {strategy_names[rec_res.algorithm]} and summarizing why {strategy_names[rec_res.algorithm]} is the better choice."
+    )
+
     system_prompt = (
-        "You are Gotcha! AI Advisor writing a plain-English report for a Bengaluru field-service supervisor. "
+        "You are Gotcha! AI Advisor writing a pre-dispatch analytical comparison for a Bengaluru field-service supervisor BEFORE any partners are assigned. "
         f"{rec_instruction}\n"
+        "CRITICAL TENSE RULE: This is a forecast/simulation before dispatch. ALWAYS use analytical, prospective phrasing ('would cover', 'projects', 'estimates', 'would cost', 'if selected'). NEVER write in past tense as if jobs were already attended, completed, or driven.\n"
         "Write 5 complete bullet points, each starting with '- ' and containing 1 to 2 full descriptive sentences (NO heading-only lines, NO colons at the end of a line, NO sub-bullets, NO markdown **):\n"
-        "- Sentence(s) describing orders and emergencies covered, and naming any missed orders and why.\n"
-        "- Sentence(s) describing total km driven, average km per job, total road travel minutes, service hours, and shift span.\n"
-        "- Sentence(s) describing total revenue in ₹, petrol/fuel cost in ₹, partner labor cost in ₹, SLA penalty in ₹, and net profit in ₹ and %.\n"
-        "- Sentence(s) describing how jobs and km were distributed across the named partners under the current rules.\n"
-        "- Sentence(s) giving the clear verdict on why this plan is Recommended or why it lost to the Recommended plan.\n"
+        f"{bullet_guidance}\n"
         "NEVER mention 'database', 'JSON', or 'schema'.\n\n"
         f"{json.dumps(prompt_context, indent=2)}"
     )
