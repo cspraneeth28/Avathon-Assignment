@@ -37,7 +37,8 @@ Gotcha! runs all three optimizers simultaneously, scores them on **coverage** an
 ## Setup & Launching the Application (Automated & Manual)
 
 ### Option A: Automated One-Click / Double-Click Launch (Recommended)
-*No manual pre-installation required—the launcher automatically installs any missing runtime dependencies for you.*
+**Just double-click the launcher for your OS and everything is taken care of automatically—no manual setup or terminal commands needed.**  
+It completely avoids all manual steps (installing Python/Node.js/Ollama, creating virtual environments, running `pip install` or `npm install`, or starting servers manually).
 
 - **macOS:** Double-click `Start Gotcha.command`
 - **Windows:** Double-click `Start Gotcha.bat`
