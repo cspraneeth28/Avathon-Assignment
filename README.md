@@ -212,7 +212,8 @@ cd backend
 1. Open **Partners** from the sidebar. Use the search bar, Hub/Status filters, and sortable columns to locate technicians (paginated at **6 records per page**).
 2. Check the **colored status dot** next to each partner (**Green** = slots available, **Yellow** = assigned/on job, **Red** = unavailable/done for the day).
 3. Hover over a partner row to view their stats, hub, and individual historical job performance notes & ratings.
-4. Click **+ Add Partner**, **Edit**, or **Delete** to update your fleet, or click the **Copilot icon** on any partner row to ask `llama3.2` questions about that technician's workload, skills, or past performance.
+4. Click **+ Add Partner** (top right) or use the **Edit** / **Delete** icons in the **Actions** column (far right of each row) to update your fleet.
+5. **Ask Partner AI Copilot:** Click the **Copilot (robot) icon** in the **Actions** column on the far right of any partner row to open the on-prem `llama3.2` assistant preloaded with that technician's profile, INR hourly rate, today's assignments, and historical performance notes—making it effortless to ask about workload, skills, or past feedback.
 
 **What the impact will be:**
 - Adding, editing, or changing a partner's status (`Available` / `On Job` / `Not Available`) immediately persists to SQLite and updates dispatch feasibility across the entire app (new partners start with clean/empty stats).
@@ -226,7 +227,8 @@ cd backend
 **How to use it:**
 1. Open **Orders** from the sidebar to view all customer requests with AWB-style IDs, priorities, time windows, statuses (`New`, `In Progress`, `Completed`, `Cancelled`), and assigned partners.
 2. Hover over an order row to inspect customer contact details, address, problem description, rating, and feedback—or hover over an assigned partner's name to see that partner's live status.
-3. Click **+ Book Service** in the sidebar to add a new customer order, or click the **Copilot icon** on any order row to ask `llama3.2` about that booking.
+3. Click **+ Book Service** in the bottom-left sidebar to add a new customer order, or use the **Edit** / **Delete** icons in the **Actions** column (far right of each row) to update status or details.
+4. **Ask Order AI Copilot:** Click the **Copilot (robot) icon** in the **Actions** column on the far right of any order row to open the on-prem `llama3.2` assistant preloaded with that booking's customer details, problem description, rating/feedback, assigned partner, and estimated INR cost—giving supervisors instant answers without manually searching records.
 
 **What the impact will be:**
 - Every order creation, status update, or cancellation updates SQLite immediately. Completed orders retain their assigned partner even when **Sync** is clicked, ensuring historical dispatch records stay intact.
